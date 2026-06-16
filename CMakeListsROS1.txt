@@ -242,6 +242,14 @@ add_library(basalt SHARED
 
 target_link_libraries(basalt PUBLIC ${TBB_LIBRARIES} ${STD_CXX_FS} ${OpenCV_LIBS} PRIVATE rosbag apriltag opengv)
 
+# Do not export inline/template and vendored static-lib symbols from
+# libbasalt.so. The bundled thirdparty/ros (old roscpp_core for offline
+# rosbag reading) defines ros::Time/ros::Duration templates whose weak
+# symbols otherwise interpose the ROS Noetic versions in downstream
+# wrappers (basalt_ros1), causing segfaults at runtime.
+target_compile_options(basalt PRIVATE -fvisibility-inlines-hidden)
+target_link_options(basalt PRIVATE "LINKER:--exclude-libs,ALL")
+
 
 add_executable(basalt_calibrate src/calibrate.cpp src/calibration/cam_calib.cpp)
 target_link_libraries(basalt_calibrate basalt pangolin)
