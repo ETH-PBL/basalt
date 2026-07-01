@@ -201,6 +201,8 @@ set(EXT_INCLUDE_DIRS "${EXT_INCLUDE_DIRS} ${OpenCV_INCLUDE_DIR}")
 
 find_package(realsense2 QUIET)
 
+option(BASALT_BUILD_TOOLS "Build standalone Basalt GUI/CLI tools + tests (pulls in Pangolin/GLEW/Wayland/gtest)" OFF)
+
 add_subdirectory(thirdparty)
 
 set(ALL_INCLUDE_DIRS "include")
@@ -209,7 +211,7 @@ set(ALL_INCLUDE_DIRS ${ALL_INCLUDE_DIRS} "thirdparty/basalt-headers/thirdparty/c
 set(ALL_INCLUDE_DIRS ${ALL_INCLUDE_DIRS} "thirdparty/basalt-headers/include")
 set(ALL_INCLUDE_DIRS ${ALL_INCLUDE_DIRS} "thirdparty/CLI11/include")
 
-if(realsense2_FOUND)
+if(realsense2_FOUND AND BASALT_BUILD_TOOLS)
    catkin_package(
       INCLUDE_DIRS ${ALL_INCLUDE_DIRS} ${EIGEN3_INCLUDE_DIR}
       LIBRARIES basalt basalt_rs_t265)
@@ -251,6 +253,7 @@ target_compile_options(basalt PRIVATE -fvisibility-inlines-hidden)
 target_link_options(basalt PRIVATE "LINKER:--exclude-libs,ALL")
 
 
+if(BASALT_BUILD_TOOLS)
 add_executable(basalt_calibrate src/calibrate.cpp src/calibration/cam_calib.cpp)
 target_link_libraries(basalt_calibrate basalt pangolin)
 
@@ -282,10 +285,11 @@ target_link_libraries(basalt_time_alignment basalt pangolin)
 
 add_executable(basalt_kitti_eval src/kitti_eval.cpp)
 target_link_libraries(basalt_kitti_eval)
+endif()
 
 set(EXPORTED_LIBRARIES basalt)
 
-if(realsense2_FOUND)
+if(realsense2_FOUND AND BASALT_BUILD_TOOLS)
   add_executable(basalt_rs_t265_record src/rs_t265_record.cpp src/device/rs_t265.cpp)
   target_link_libraries(basalt_rs_t265_record basalt realsense2::realsense2 ${OpenCV_LIBS} pangolin)
 
@@ -326,9 +330,12 @@ install(FILES
   DESTINATION ${CONFIG_INSTALL_DIR}
 )
 
-set(ALL_INSTALL_TARGETS basalt_calibrate basalt_calibrate_imu basalt_vio_sim basalt_mapper_sim basalt_mapper_sim_naive basalt_mapper basalt_opt_flow basalt_vio basalt_kitti_eval basalt_time_alignment basalt)
+set(ALL_INSTALL_TARGETS basalt)
+if(BASALT_BUILD_TOOLS)
+  set(ALL_INSTALL_TARGETS ${ALL_INSTALL_TARGETS} basalt_calibrate basalt_calibrate_imu basalt_vio_sim basalt_mapper_sim basalt_mapper_sim_naive basalt_mapper basalt_opt_flow basalt_vio basalt_kitti_eval basalt_time_alignment)
+endif()
 
-if(realsense2_FOUND)
+if(realsense2_FOUND AND BASALT_BUILD_TOOLS)
   set(ALL_INSTALL_TARGETS ${ALL_INSTALL_TARGETS} basalt_rs_t265)
   add_dependencies(basalt_rs_t265 ${catkin_EXPORTED_TARGETS})
 endif()
@@ -345,7 +352,7 @@ install(TARGETS ${ALL_INSTALL_TARGETS}
 install(EXPORT BasaltTargets
 	FILE BasaltTargets.cmake DESTINATION ${CONFIG_INSTALL_DIR})
 
-if(realsense2_FOUND)
+if(realsense2_FOUND AND BASALT_BUILD_TOOLS)
     install(TARGETS basalt_rs_t265_record basalt_rs_t265_vio
       EXPORT BasaltTargets
       RUNTIME DESTINATION ${CMAKE_INSTALL_PREFIX}/bin
@@ -375,6 +382,7 @@ install(
 )
 
 
+if(BASALT_BUILD_TOOLS)
 # Replace install() to do-nothing macro.
 macro(install)
 endmacro()
@@ -386,3 +394,4 @@ add_subdirectory(test)
 macro(install)
   _install(${ARGN})
 endmacro()
+endif()

@@ -27,6 +27,8 @@ macro(add_definitions)
 endmacro()
 add_subdirectory(opengv)
 
+# Pangolin is only used by the standalone GUI/CLI tools.
+if(BASALT_BUILD_TOOLS)
 # Hack to disable CPack in Pangolin.
 macro(include)
   if(NOT ${ARGV0} STREQUAL "CPack")
@@ -34,6 +36,7 @@ macro(include)
   endif()
 endmacro()
 add_subdirectory(Pangolin EXCLUDE_FROM_ALL)
+endif()
 
 
 # fix aprilgrid
@@ -54,6 +57,7 @@ target_compile_options(opengv PRIVATE
 #set_target_properties(pangolin PROPERTIES
 #  CXX_STANDARD 17)
 
+if(TARGET pangolin)
 # fix pangolin: gcc
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   target_compile_options(pangolin PRIVATE "-Wno-implicit-fallthrough")
@@ -78,10 +82,15 @@ endif()
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 8.0.0)
   target_compile_options(pangolin PRIVATE "-Wno-defaulted-function-deleted")
 endif()
+endif()
 
 # check here the directories for the pangolin and opengv targets, and
 # confirm that the eigen-related include dirs match.
-foreach(_target opengv pangolin)
+set(_basalt_eigen_targets opengv)
+if(TARGET pangolin)
+  list(APPEND _basalt_eigen_targets pangolin)
+endif()
+foreach(_target ${_basalt_eigen_targets})
   get_target_property(_include_dirs ${_target} INTERFACE_INCLUDE_DIRECTORIES)
   foreach(_dir IN LISTS _include_dirs)
     if("${_dir}" MATCHES ".*/eigen3?(/unsupported)?$")
@@ -97,7 +106,7 @@ endforeach()
 # source folder. Thus, we update the property to only include these
 # eigen paths in the "BUILD_INTERFACE" (not "INSTALL").
 if (EIGEN3_INCLUDE_DIR MATCHES "^${CMAKE_SOURCE_DIR}.*")
-  foreach(_target opengv pangolin)
+  foreach(_target ${_basalt_eigen_targets})
     get_target_property(_include_dirs ${_target} INTERFACE_INCLUDE_DIRECTORIES)
     set(_include_dirs_new "")
     foreach(_dir IN LISTS _include_dirs)
